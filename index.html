@@ -21,11 +21,11 @@ canvas{display:block}
 #note div{background:#000b;border-left:4px solid #ff4fa3;padding:9px 13px;margin-bottom:7px;font-size:15px}
 #big{position:absolute;top:28%;width:100%;text-align:center;font-size:52px;font-weight:900;font-style:italic;color:#ffcf5c;opacity:0;transition:opacity .4s}
 #area{position:absolute;right:26px;bottom:130px;font-size:22px;font-style:italic}
-.screen{position:fixed;inset:0;display:none;align-items:center;justify-content:center;flex-direction:column;background:#0b0416d8;z-index:5;overflow:auto}
+.screen{position:fixed;inset:0;display:none;align-items:center;justify-content:safe center;padding:12px 0;flex-direction:column;background:#0b0416d8;z-index:5;overflow:auto}
 #main{background:linear-gradient(180deg,#2b0f4fcc,#ff4f8b55 60%,#ffb34755)}
 h1{font-size:clamp(40px,8vw,96px);font-style:italic;font-weight:900;line-height:.95;text-align:center;text-shadow:5px 5px 0 #ff2f87,10px 10px 0 #0007}
 h2{font-size:30px;font-style:italic;margin-bottom:12px}
-button{pointer-events:auto;font:700 17px inherit;font-family:inherit;color:#fff;background:#0009;border:2px solid #fff3;padding:10px 22px;margin:4px;min-width:270px;cursor:pointer;border-radius:4px}
+button{flex-shrink:0;pointer-events:auto;font:700 17px inherit;font-family:inherit;color:#fff;background:#0009;border:2px solid #fff3;padding:10px 22px;margin:4px;min-width:270px;cursor:pointer;border-radius:4px}
 button:hover,button:focus-visible{background:#ff2f87;border-color:#fff}
 .cols{display:flex;flex-wrap:wrap;gap:30px;justify-content:center;max-width:900px}
 .keys{font-size:14px;line-height:1.75;background:#0008;padding:14px 20px;border-radius:6px}
@@ -1512,6 +1512,7 @@ function adapt(dt){frames++;ft+=dt;if(ft<3)return;const fps=frames/ft;frames=ft=
  if(slow>=2){slow=0;if(S.cfg.res>.75){S.cfg.res-=.25;renderer.setPixelRatio(Math.min(devicePixelRatio,S.cfg.res));note('Lowered resolution to keep things smooth.')}else if(S.cfg.fx){S.cfg.fx=false;note('Turned extra effects off to keep things smooth.')}}}
 let last=performance.now(),hudT=0,menuA=0;
 function step(dt){
+ if(!(dt>1e-4))return; // a zero-length first frame would divide by zero in movement and animation
  if(S.state==='play'){
   if(P.car)updateCar(dt);else updateFoot(dt);
   updateTraffic(dt);updatePeds(dt);updateVehicles(dt);updateDoors(dt);updatePolice(dt);updateMission(dt);updateShells(dt);updateIncome(dt);updateSky(dt);updateVehicleLights();updateCamera(dt);updateFx(dt);
@@ -2090,7 +2091,7 @@ S.level=1;S.started=false;
 function makePeer(id){return new Promise((res,rej)=>{if(!window.Peer)return rej(new Error('nolib'));const opt=Object.assign({debug:0},window.CB_PEER||{}),p=id?new Peer(id,opt):new Peer(opt);
  const t=setTimeout(()=>{p.destroy();rej(new Error('timeout'))},9000);p.once('open',()=>{clearTimeout(t);res(p)});p.once('error',e=>{clearTimeout(t);p.destroy();rej(e)})})}
 // present a PeerJS connection the way the existing game links expect
-function adapt(conn,id){
+function adaptConn(conn,id){
  const ch={get readyState(){return conn.open?'open':'connecting'},get bufferedAmount(){return conn.dataChannel?conn.dataChannel.bufferedAmount:0},send:s=>conn.send(s),close:()=>conn.close()};
  const link={id,ch,pc:{close(){conn.close()},connectionState:'new'},count:0,windowStart:0};wire(link);
  conn.on('data',d=>{const now=performance.now();if(now-link.windowStart>1000){link.windowStart=now;link.count=0}
@@ -2101,7 +2102,7 @@ function tryJoin(peer,n){return new Promise(res=>{
  const conn=peer.connect(ROOM(n),{serialization:'raw',reliable:false});let done=false;
  const finish=v=>{if(done)return;done=true;clearTimeout(t);peer.off('error',onErr);if(!v)conn.close();res(v)};
  const onErr=e=>{if(e.type==='peer-unavailable')finish(null)};peer.on('error',onErr);const t=setTimeout(()=>finish(null),6000);
- conn.on('data',d=>{if(done)return;let m;try{m=JSON.parse(d)}catch(e){return}if(m.t==='welcome'){const link=adapt(conn,0);NET.role='guest';NET.links.push(link);link.ch.onmessage({data:d});finish(link)}else if(m.t==='full')finish(null)})})}
+ conn.on('data',d=>{if(done)return;let m;try{m=JSON.parse(d)}catch(e){return}if(m.t==='welcome'){const link=adaptConn(conn,0);NET.role='guest';NET.links.push(link);link.ch.onmessage({data:d});finish(link)}else if(m.t==='full')finish(null)})})}
 async function findServer(){
  if(PUB.busy||!PUB.active)return;PUB.busy=true;status('Looking for a server...');
  try{
@@ -2117,7 +2118,7 @@ function hostRoom(peer,n){
  NET.role='host';NET.id=0;NET.nextId=1;PUB.room=n;status(`Server ${n}`);note(`You opened public server ${n}. Others who press Multiplayer will join you.`);
  peer.on('connection',conn=>conn.on('open',()=>{
    if(PUB.peer!==peer||NET.links.length>=PUB.max-1){conn.send(JSON.stringify({t:'full'}));setTimeout(()=>conn.close(),500);return}
-   const link=adapt(conn,NET.nextId++);NET.links.push(link);link.ch.onopen()}));
+   const link=adaptConn(conn,NET.nextId++);NET.links.push(link);link.ch.onopen()}));
  peer.on('disconnected',()=>{if(PUB.peer===peer&&!peer.destroyed)peer.reconnect()})}
 function stopPublic(){PUB.active=false;if(PUB.peer){PUB.peer.destroy();PUB.peer=null}PUB.room=0;status('')}
 let statusText='';function status(t){statusText=t}
@@ -2172,6 +2173,10 @@ for(const ev of['keydown','mousedown'])addEventListener(ev,()=>{if(PUB.on&&!AC)i
 const boot=flag.get('cb_mp');mainMenu();
 if(boot){flag.set('cb_mp',null);$('main').style.display='none';startPublic()}
 Object.assign(window.G,{PUB,autosave,findServer,level:()=>S.level,save:()=>save(),load:()=>load(),enter:v=>enter(v),exit:()=>exit(),switchTo:i=>switchTo(i)});
+// ---------- indoor lighting: interiors never depend on the sun or the time of day ----------
+const roomFill=new THREE.AmbientLight(0xfff1de,0);scene.add(roomFill);
+const _fx7=updateFx;updateFx=function(dt){_fx7(dt);const inside=indoors(),v=venueAt(playerPos()),dim=v&&(v.type==='cinema'||v.type==='nightclub');
+ roomFill.intensity=inside?(dim?.35:lerp(.6,.35,skyU.night.value)):0};
 
 </script>
 </body></html>
