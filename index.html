@@ -1438,7 +1438,7 @@ function settings(back){
 }
 function storeCfg(){try{localStorage.setItem('coralbay_cfg',JSON.stringify(S.cfg))}catch(e){}}
 try{Object.assign(S.cfg,JSON.parse(localStorage.getItem('coralbay_cfg')))}catch(e){}
-const KEYHELP=`<b>On foot</b><br>WASD move · Shift sprint · Space jump<br>Mouse look (click to lock) · wheel zoom<br>F enter/exit vehicle · E interact/talk · G punch<br><br><b>Driving</b><br>W/S accelerate and brake/reverse · A/D steer<br>Space handbrake · L headlights<br>Z / C indicators · X hazards · H siren (police)<br><br><b>General</b><br>Tab switch character · M map/GPS<br>P or Esc pause · V camera (cockpit when driving) · T skip 2 hours · Y change weather`;
+const KEYHELP=`<b>On foot</b><br>WASD move · Shift sprint · Space jump<br>Mouse look (click to lock) · wheel zoom<br>F enter/exit vehicle · E interact/talk · G punch<br><br><b>Driving</b><br>W/S accelerate and brake/reverse · A/D steer<br>Space handbrake · L headlights<br>Z / C indicators · X hazards · H siren (police)<br><br><b>General</b><br>Tab switch character · M map/GPS<br>O or Esc pause / cheat codes · V camera (cockpit when driving) · T skip 2 hours · Y change weather`;
 function keysBox(){const d=document.createElement('div');d.className='keys';d.innerHTML=KEYHELP;return d}
 function pause(){mapOpen=false;openMenu('Paused',[['Resume',closeMenu],['Map',openMap],['Save game',()=>{save();closeMenu()}],['Load game',()=>{load();closeMenu()}],['Settings',()=>settings(pause)],['Controls',()=>openMenu('Controls',[['Back',pause]],keysBox())],['Unstick me (return to road)',()=>{unstick();closeMenu()}],['Quit to main menu',mainMenu]])}
 function unstick(){const v=P.car,p=playerPos();if(S.active)failMission();const x=clamp(Math.round(p.x/120)*120,-600,XMAX)+4,z=clamp(p.z,-590,590);
@@ -1450,7 +1450,7 @@ function mainMenu(){
  const add=(t,f)=>{const b=document.createElement('button');b.textContent=t;b.onclick=f;m.appendChild(b)};
  const start=()=>{initAudio();closeMenu();$('hud').style.display='block';camSnap=true};
  if(hasSave())add('Continue',()=>{load();start()});
- add('New game',()=>{if(S.played){try{sessionStorage.setItem('cb_new','1')}catch(e){}location.reload();return}S.played=true;start();big('WELCOME TO CORAL BAY');note('Walk to the pink marker to start your first job, or just explore. P shows all controls.')});
+ add('New game',()=>{if(S.played){try{sessionStorage.setItem('cb_new','1')}catch(e){}location.reload();return}S.played=true;start();big('WELCOME TO CORAL BAY');note('Walk to the pink marker to start your first job, or just explore. O opens the pause menu and cheat codes.')});
  add('Settings',()=>{m.style.display='none';settings(()=>{$('menu').style.display='none';mainMenu()})});
  const k=keysBox();k.style.marginTop='14px';m.appendChild(k);
 }
@@ -1458,7 +1458,7 @@ function mainMenu(){
 addEventListener('keydown',e=>{
  if(['Tab','Space','ArrowUp','ArrowDown','ArrowLeft','ArrowRight'].includes(e.code))e.preventDefault();
  if(S.state==='menu')return;
- if(S.state==='paused'){if(e.code==='Escape'||e.code==='KeyP'||(e.code==='KeyM'&&mapOpen)||(e.code==='Tab')){mapOpen=false;closeMenu()}return}
+ if(S.state==='paused'){if(e.code==='Escape'||e.code==='KeyO'||(e.code==='KeyM'&&mapOpen)||(e.code==='Tab')){mapOpen=false;closeMenu()}return}
  keys[e.code]=true;if(e.repeat)return;const v=P.car;
  switch(e.code){
   case'KeyF':if(v)exit();else{const n=nearestVehicle();if(n)enter(n)}break;
@@ -1471,7 +1471,7 @@ addEventListener('keydown',e=>{
   case'KeyH':if(v){if(v.bar)v.siren=!v.siren;else beep(330)}break;
   case'Tab':switchMenu();break;
   case'KeyM':openMap();break;
-  case'KeyP':case'Escape':pause();break;
+  case'KeyO':case'Escape':pause();break;
   case'KeyV':camMode=(camMode+1)%3;break;
   case'KeyT':S.hour=(S.hour+2)%24;break;
   case'KeyY':{const w=['clear','rain','storm','fog'];S.weather=w[(w.indexOf(S.weather)+1)%4];S.wTimer=150;note('Weather: '+S.weather)}break;
@@ -2041,7 +2041,7 @@ const _uf9=updateFoot;updateFoot=function(dt){
  P.minVy=Math.min(P.minVy||0,P.vy);
  if(P.vy===0){if(P.minVy<-13&&groundY(p.x,p.z,p.y+.5)>-.3){const d=Math.round((-P.minVy-12)*6);damage(d);big('HARD LANDING');shake=.6}P.minVy=0}};
 
-// ---------- cheat codes: press P (pause), then type a code ----------
+// ---------- cheat codes: press O (pause), then type a code ----------
 const CHEATS={
  '25M':['+$25,000,000',()=>pay(25e6)],'1M':['+$1,000,000',()=>pay(1e6)],'5M':['+$5,000,000',()=>pay(5e6)],'100M':['+$100,000,000',()=>pay(1e8)],
  'HEAL':['Health and armour restored',()=>{P.hp=100;P.armour=100}],
@@ -2049,7 +2049,7 @@ const CHEATS={
  'GUNS':['All weapons, full ammo',()=>{for(const g of GUNS)P.guns[g.id]={clip:g.clip,spare:g.pack*6};if(!P.weapon)equip(GUNS[0].id)}],
  'FUEL':['Tank filled',()=>{if(P.car)P.car.fuel=100}],'REPAIR':['Vehicle repaired',()=>{if(P.car){P.car.hp=P.car.T.hp;repairLook(P.car)}}],
  'DAY':['Midday',()=>{S.hour=12}],'NIGHT':['Midnight',()=>{S.hour=0}],'RAIN':['Rain',()=>{S.weather='rain'}],'STORM':['Storm',()=>{S.weather='storm'}],'SUN':['Clear sky',()=>{S.weather='clear'}],
- 'GT':['Vesper GT delivered',()=>give('sport')],'TRUCK':['Pickup delivered',()=>give('truck')],'BIKE':['Motorbike delivered',()=>give('bike')],'SEDAN':['Sedan delivered',()=>give('sedan')]};
+ 'GT':['Vesper GT delivered',()=>give('sport')],'SPORT':['Vesper GT delivered',()=>give('sport')],'TRUCK':['Pickup delivered',()=>give('truck')],'BIKE':['Motorbike delivered',()=>give('bike')],'SEDAN':['Sedan delivered',()=>give('sedan')]};
 function give(type){const p=playerPos();for(const d of[6,9,12,16])for(const a of[0,1.6,-1.6,3.1]){const x=p.x+Math.sin(P.h+a)*d,z=p.z+Math.cos(P.h+a)*d;
  if(!hit(x,z,2.2,p.y+.3)&&groundY(x,z,p.y+1)>-.3){const v=spawn(type,x,z,P.h);v.owned=true;return}}note('No room here.')}
 const cheatEl=document.createElement('div');cheatEl.style.cssText='position:fixed;top:14px;left:50%;transform:translateX(-50%);z-index:50;background:#000b;color:#ffd23d;font:700 16px monospace;padding:8px 16px;border-radius:10px;display:none;text-align:center;pointer-events:none';document.body.appendChild(cheatEl);
@@ -2060,7 +2060,7 @@ const _close9=closeMenu;closeMenu=function(){cheatEl.style.display='none';cheatB
 addEventListener('keydown',e=>{
  if(S.state!=='paused'||e.ctrlKey||e.metaKey||e.altKey)return;
  if(e.code==='Backspace'){cheatBuf=cheatBuf.slice(0,-1);cheatMsg='';showCheat();e.stopImmediatePropagation();return}
- if(!/^(Key[A-Z]|Digit\d)$/.test(e.code)||e.code==='KeyP'||(e.code==='KeyM'&&mapOpen))return;
+ if(!/^(Key[A-Z]|Digit\d)$/.test(e.code)||(e.code==='KeyO'&&!Object.keys(CHEATS).some(k=>[...k].some((c,i)=>c==='O'&&i>0&&cheatBuf.endsWith(k.slice(0,i)))))||(e.code==='KeyM'&&mapOpen))return;
  e.stopImmediatePropagation();e.preventDefault();
  cheatBuf=(cheatBuf+e.code.slice(-1)).slice(-10);cheatMsg='';
  for(const k of Object.keys(CHEATS)){if(cheatBuf.endsWith(k)){CHEATS[k][1]();cheatMsg=CHEATS[k][0];cheatBuf='';beep(990);save(true);break}}
