@@ -2001,6 +2001,46 @@ const _load9=load;load=function(){_load9();resetMX();try{const d=JSON.parse(loca
 Object.assign(window.G||{},{MX,PKG,SCREENS:SC});
 {const st=document.createElement('style');st.textContent='#apps{grid-template-columns:repeat(4,1fr)!important;gap:10px 4px!important}#apps .ic{transform:scale(.86)}';document.head.appendChild(st)}
 
+// ---------- realism II: fuel, shop hours, stamina and falls, tyre marks ----------
+const FUELED=v=>v&&v.type!=='plane'&&v.type!=='boat';
+const fuelEl=document.createElement('div');fuelEl.style.cssText='font-size:13px;opacity:.9';$('speed').insertBefore(fuelEl,$('vname'));
+const stamBar=document.createElement('div');stamBar.style.cssText='position:absolute;left:24px;bottom:30px;width:198px;height:5px;background:#0006;border-radius:3px;display:none';stamBar.innerHTML='<div style="height:100%;width:100%;background:#7fd4ff;border-radius:3px"></div>';$('hud').appendChild(stamBar);
+// tyre marks (ring buffer)
+const SKID=[],skidMat=new THREE.MeshBasicMaterial({color:0x050505,transparent:true,opacity:.5,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-2});
+const skidGeo=new THREE.PlaneGeometry(.26,1.2);let skidI=0,skidT=0;
+function skid(v){const f=Math.sin(v.h),c=Math.cos(v.h),side=v.type==='bike'?0:.8;
+ for(const k of side?[-1,1]:[0]){let m=SKID[skidI];if(!m){m=new THREE.Mesh(skidGeo,skidMat);m.rotation.order='YXZ';m.rotation.x=-Math.PI/2;scene.add(m);SKID[skidI]=m}skidI=(skidI+1)%160;
+  m.position.set(v.g.position.x-f*1.3+c*side*k,v.g.position.y+.03,v.g.position.z-c*1.3-f*side*k);m.rotation.y=v.h}}
+const _uc=updateCar;updateCar=function(dt){const v=P.car;
+ if(!FUELED(v))return _uc(dt);
+ if(v.fuel==null)v.fuel=v.owned||v.starter?100:R(45,100);
+ const sp=v.speed;_uc(dt);
+ if(v.fuel<=0){v.speed=sp*(1-1.2*dt);if(!v.dryNote){v.dryNote=true;big('OUT OF FUEL');note('Walk to a Mango Fuel station, or call a delivery from your phone.')}}
+ else{v.fuel=Math.max(0,v.fuel-dt*(.02+Math.abs(v.speed)*.0042));if(v.fuel<15&&!v.lowNote){v.lowNote=true;note('Low fuel. Find a gas station.')}if(v.fuel>20)v.lowNote=false}
+ skidT-=dt;const a=Math.abs(v.speed);
+ if(skidT<=0&&v.g.position.y<1&&((keys.Space&&a>10)||(keys.KeyS&&v.speed>20)||((keys.KeyA||keys.KeyD)&&a>30))){skidT=.05;skid(v)}};
+const _hud9=updateHUD;updateHUD=function(){_hud9();const v=P.car;fuelEl.textContent=FUELED(v)?`⛽ ${Math.round(v.fuel??100)}%`:'';
+ stamBar.style.display=!P.car&&P.stam<99?'block':'none';stamBar.firstChild.style.width=Math.max(0,P.stam||0)+'%';stamBar.firstChild.style.background=P.winded?'#ff7a7a':'#7fd4ff'};
+function gasMenu(){const v=P.car;if(!FUELED(v))return note('Bring a road vehicle.');const need=100-(v.fuel??100),price=Math.ceil(need*1.2);
+ openMenu(`Mango Fuel  (${cash()})`,[[need<1?'Tank is full':`Fill tank  $${price}  (${Math.round(v.fuel??100)}% now)`,()=>{if(need>=1&&spend(price)){v.fuel=100;v.dryNote=false;note('Tank full.')}closeMenu()}],
+  ['Quick repair  $150',()=>{if(spend(150)){v.hp=v.T.hp;repairLook(v);note('Repaired.')}closeMenu()}],['Done',closeMenu]])}
+const HOURS={clothes:[8,21],guns:[9,21],gym:[5,23],luxury:[10,20],dealer:[8,20],diner:[6,23],arcade:[10,23]};
+const _pa9=placeAction;placeAction=function(pl){
+ if(pl.type==='gas')return P.car?{label:'E  Refuel or repair',run:gasMenu}:_pa9(pl);
+ const h=HOURS[pl.type];if(h&&(S.hour<h[0]||S.hour>=h[1]))return{label:`Closed until ${h[0]}:00`,run(){note('Closed. Come back at '+h[0]+':00.')}};
+ return _pa9(pl)};
+const _uf9=updateFoot;updateFoot=function(dt){
+ const p=P.body.g.position,x=p.x,z=p.z,run=keys.ShiftLeft||keys.ShiftRight,mv=keys.KeyW||keys.KeyA||keys.KeyS||keys.KeyD||keys.ArrowUp||keys.ArrowDown||keys.ArrowLeft||keys.ArrowRight;
+ if(P.stam==null)P.stam=100;
+ _uf9(dt);
+ if(run&&mv){if(P.winded){p.x=x+(p.x-x)*.45;p.z=z+(p.z-z)*.45;P.stam=Math.min(100,P.stam+5*dt)}
+  else{P.stam=Math.max(0,P.stam-(P.perks&&P.perks.stamina?14:22)*dt);if(P.stam<=0){P.winded=true;note('Out of breath')}}}
+ else P.stam=Math.min(100,P.stam+(mv?9:22)*dt);
+ if(P.winded&&P.stam>30)P.winded=false;
+ // falls hurt
+ P.minVy=Math.min(P.minVy||0,P.vy);
+ if(P.vy===0){if(P.minVy<-13&&groundY(p.x,p.z,p.y+.5)>-.3){const d=Math.round((-P.minVy-12)*6);damage(d);big('HARD LANDING');shake=.6}P.minVy=0}};
+
 function autosave(){if(!S.started)return;save(true);if(S.state==='play')note('Autosaved.')}
 setInterval(autosave,60000);
 addEventListener('pagehide',()=>{if(S.started)save(true)});
