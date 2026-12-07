@@ -223,7 +223,7 @@ function build(){
    for(let k=0;k<7;k++){const x=cx-36+k*12,n=1+Math.floor(rnd()*3);for(let h=0;h<n;h++)box(pick2(['red','blue','yellow','roof','metal']),x,h*3,cz+24,5,2.9,14);solid(x,cz+24,5,14,n*3)}
   }else if(suburb){
    for(const ox of[-27,27])for(const oz of[-27,27]){const m=pick2(['pink','mint','cream','stucco']),x=cx+ox,z=cz+oz;
-    const h=6+(rnd()<.4?4:0);box(m,x,0,z,17,h,14,13);solid(x,z,17,14,h);houseDetail(x,z,h);addGeo(CONE,'terra',x,h+2.4,z,25,4.8,21,0);
+    const h=6+(rnd()<.4?4:0),open=((i*31+j*17+(ox>0?1:0)*5+(oz>0?1:0)*3)%4)===0;if(open){houseInterior(x,z,h,m);houseDetail(x,z,h,true)}else{box(m,x,0,z,17,h,14,13);solid(x,z,17,14,h);houseDetail(x,z,h)}addGeo(CONE,'terra',x,h+2.4,z,25,4.8,21,0);
     flat('concrete',x+13,z+4,6,18,.1,6);tree(x-14,z+12)}
   }else if(shopping){flat('walk',cx,cz,96,96,.1,6);
    const names=['SURF CO','NEON ARCADE','PAWN & GOLD','TACO LOCO','VINYL VAULT','PALM PHARMACY','KICKS','BAIT BAR'];
@@ -233,9 +233,10 @@ function build(){
    flat('grass',cx,cz,96,96,.12,14);flat('walk',cx,cz,96,8,.16,6);flat('walk',cx,cz,8,96,.17,6);
    for(let k=0;k<22;k++){const x=cx+(rnd()-.5)*84,z=cz+(rnd()-.5)*84;if(Math.abs(x-cx)>7&&Math.abs(z-cz)>7)tree(x,z)}
   }else{flat('walk',cx,cz,96,96,.1,6);
-   for(const ox of[-24,24])for(const oz of[-24,24])bld(pick2(['brick','office','stucco','cream']),cx+ox,cz+oz,30+rnd()*8,12+rnd()*22,30+rnd()*8)}
+   for(const ox of[-24,24])for(const oz of[-24,24]){const m=pick2(['brick','office','stucco','cream']),w=30+rnd()*8,h=12+rnd()*22,d=30+rnd()*8;
+    if((i*7+j*13+(ox>0?1:0)*3+(oz>0?1:0))%2===0)enterable(m,cx+ox,cz+oz,w,h,d,oz>0?1:-1);else bld(m,cx+ox,cz+oz,w,h,d)}}
  }
- airport();bridge();tunnel();
+ airport();bridge();tunnel();buildCaves();
  streetDetail();
  // distant mountains
  for(let x=-1800;x<=2800;x+=190)addGeo(CONE,'hill',x,40,-1250-rnd()*150,300,100+rnd()*160,300);
@@ -251,13 +252,13 @@ function special(sp,cx,cz){
  if(VENUES[sp]){venue(sp,cx,cz);return}
  if(SHOPINFO[sp]){shop(sp,cx,cz);bld('brick',cx-28,cz-24,30,16,30);bld('office',cx+24,cz-24,34,24,30);return}
  if(sp.startsWith('safe')){const n=+sp[4],info=[['Beach Shack Apartment',0],['Midtown Loft',15000],['Sunset Villa',40000],['Marina Penthouse',90000]][n];
-  bld(['cream','office','pink','glassT'][n],cx,cz,34,[10,24,12,50][n],26);flat('concrete',cx,cz+31,26,34,.14,6);palm(cx-22,cz+20);palm(cx+22,cz+20);
-  sign(info[0].toUpperCase(),cx,6,cz+13.4,22,'#8ff59a');PLACES.push({type:'safe',id:n,name:info[0],price:info[1],x:cx,z:cz+24,r:5});return}
+  propertyInterior(n,cx,cz);flat('concrete',cx,cz+31,26,34,.14,6);palm(cx-22,cz+20);palm(cx+22,cz+20);
+  sign(info[0].toUpperCase(),cx,[6.5,9,8,9][n]+.2,cz+13.9,16,'#8ff59a');PLACES.push({type:'safe',id:n,name:info[0],price:info[1],x:cx,z:cz+24,r:5});return}
  if(sp==='hospital'){bld('office',cx,cz-10,60,28,34);box('red',cx,18,cz+7.2,3,9,.4);box('red',cx,21,cz+7.3,9,3,.4);sign('CORAL BAY GENERAL',cx,10,cz+7.4,30,'#ff6b6b');PLACES.push({type:'hospital',name:'Hospital',x:cx,z:cz+30,r:4})}
  if(sp==='police'){bld('brick',cx,cz-12,56,18,34);sign('C.B.P.D.',cx,10,cz+5.4,24,'#5ca8ff');PLACES.push({type:'police',name:'Police Station',x:cx,z:cz+30,r:4})}
  if(sp==='dealer'){bld('glassB',cx,cz-26,70,12,24);flat('concrete',cx,cz+18,80,48,.15,6);sign('BAYSIDE MOTORS',cx,9,cz-13.6,34,'#ffcf5c');PLACES.push({type:'dealer',name:'Bayside Motors',x:cx,z:cz+36,r:5})}
  if(sp==='mod'){bld('brick',cx,cz-20,44,12,32);flat('concrete',cx,cz+22,36,44,.15,6);box('metal',cx,0,cz-3.8,16,8,.4);sign('CHROME KINGS CUSTOMS',cx,10,cz-3.5,32,'#c78bff');PLACES.push({type:'mod',name:'Chrome Kings',x:cx,z:cz+16,r:6})}
- if(sp==='gas'){flat('concrete',cx,cz,90,80,.16,6);bld('cream',cx,cz-28,30,7,16);
+ if(sp==='gas'){flat('concrete',cx,cz,90,80,.16,6);gasMart(cx,cz);
   for(const x of[-16,16])for(const z of[-2,20]){box('metal',cx+x,0,cz+z,.8,6,.8);solid(cx+x,cz+z,.8,.8,6)}
   box('red',cx,6,cz+9,40,1.2,30);box('lamp',cx,5.8,cz+9,30,.15,20);
   for(const x of[-9,9]){box('red',cx+x,0,cz+9,1.2,2.2,2.6);box('white',cx+x,1.3,cz+9,1.3,.6,2);solid(cx+x,cz+9,1.2,2.6,2.2)}
@@ -500,9 +501,9 @@ function facadeDetail(x,z,w,h,d,style){
  for(const s of[-1,1]){box('frame',x,h+.6,z+s*(d/2),w,.7,.3);box('frame',x+s*(w/2),h+.6,z,.3,.7,d)}
  doorSpots.push({x,z:z+d/2+1.2},{x,z:z-d/2-1.2});DETAIL=was;
 }
-function houseDetail(x,z,h){
+function houseDetail(x,z,h,noDoor){
  const was=DETAIL;DETAIL=true;
- box('wood',x,0,z+7.15,1.6,3,.2);box('frame',x,3,z+7.2,2.1,.25,.35);box('metal',x+.5,1.4,z+7.3,.15,.15,.15);box('concrete',x,0,z+7.8,3,.25,1.4);
+ if(!noDoor){box('wood',x,0,z+7.15,1.6,3,.2);box('frame',x,3,z+7.2,2.1,.25,.35);box('metal',x+.5,1.4,z+7.3,.15,.15,.15)}box('concrete',x,0,z+7.8,3,.25,1.4);
  box(pick2(['awnR','awnT','frame']),x,3.5,z+8,4,.2,2);for(const s of[-1,1]){box('frame',x+s*1.85,0,z+8.8,.2,3.5,.2)}
  for(const s of[-5.5,5.5]){box('frame',x+s,1,z+7.1,2.8,2.1,.15);box('winglass',x+s,1.15,z+7.15,2.4,1.8,.12);box('frame',x+s,1.15,z+7.24,.12,1.8,.05);box('hedge',x+s,0,z+8.4,3.6,.8,1)}
  box('brick',x+5,h,z-3,1.4,4.5,1.4);
@@ -548,6 +549,132 @@ function streetDetail(){
  for(const x of[-480,-120,180,480]){for(const [a,b] of[[-1.6,-1.6],[1.6,-1.6],[-1.6,1.6],[1.6,1.6]])box('wood',x+a,0,668+b,.25,3,.25);box('frame',x,3,668,4,.2,4);box('awnR',x,3.2,668,3.4,2.2,3.4);addGeo(CONE,'frame',x,6,668,5.4,1.4,5.4,Math.PI/4);solid(x,668,3.6,3.6,6)}
  DETAIL=false;
 }
+
+// ---------- walk-in interiors (properties, gas marts, houses, random buildings) and caves ----------
+let sd2=4242;const r2=()=>(sd2=(sd2*16807)%2147483647)/2147483647,pick3=a=>a[Math.floor(r2()*a.length)];
+mat('cavefloor',0x2a2622);mat('caverock',0x2e2924,{roughness:1});mat('cavehill',0x3b4632,{roughness:1});mat('crystal',0x1d6fa8,{emissive:0x1f8cff,emissiveIntensity:1.1,roughness:.2});mat('crystalP',0x6a2fb0,{emissive:0x8a3cff,emissiveIntensity:1.1,roughness:.2});
+mat('torch',0xff9a3c,{emissive:0xff7a1a,emissiveIntensity:2.4});mat('gold',0xe8b830,{metalness:.8,roughness:.3,emissive:0x553500,emissiveIntensity:.5});mat('screen',0x1a2a3a,{emissive:0x3a7fd0,emissiveIntensity:.9});
+mat('rug',0x7a2f3c);mat('fire',0xff5a1a,{emissive:0xff4a10,emissiveIntensity:2.2});mat('cloth',0xe3dccb);mat('cloth2',0x4a6a8a);mat('cloth3',0xa04848);mat('water',0x3a8fc0,{emissive:0x1a5a80,emissiveIntensity:.7,roughness:.1});
+const STASH=[];const stashGeo={chest:new THREE.BoxGeometry(1.5,.8,1),lid:new THREE.BoxGeometry(1.5,.35,1),cash:new THREE.BoxGeometry(.6,.18,.36),idol:new THREE.ConeGeometry(.5,1.3,6)};
+const stashMat={wood:new THREE.MeshStandardMaterial({color:0x7a4a26,roughness:.8}),gold:new THREE.MeshStandardMaterial({color:0xf0c43a,metalness:.9,roughness:.25,emissive:0x8a5a00,emissiveIntensity:.8}),cash:new THREE.MeshStandardMaterial({color:0x3fae5c,emissive:0x1fa048,emissiveIntensity:1.2})};
+function addStash(kind,id,x,z,y=.3,amount=0){let m;
+ if(kind==='chest'){m=new THREE.Group();const b=new THREE.Mesh(stashGeo.chest,stashMat.wood);b.position.y=.4;const lid=new THREE.Mesh(stashGeo.lid,stashMat.wood);lid.geometry=stashGeo.lid;const hinge=new THREE.Group();hinge.position.set(0,.8,-.5);lid.position.set(0,.17,.5);hinge.add(lid);
+  const band=new THREE.Mesh(new THREE.BoxGeometry(.16,.9,1.06),stashMat.gold);band.position.y=.4;m.add(b,hinge,band);m.lid=hinge}
+ else if(kind==='relic'){m=new THREE.Mesh(stashGeo.idol,stashMat.gold);m.position.y=.9}
+ else m=new THREE.Mesh(stashGeo.cash,stashMat.cash);
+ const g=new THREE.Group();g.add(m);g.position.set(x,y,z);g.visible=false;scene.add(g);STASH.push({id,kind,x,z,y,amount,g,m});return g}
+// ----- furniture helpers: p(material, x, y, z, w, h, d, solid) in room-local metres; z<0 is the back wall -----
+const PUT=(x,z,s)=>(m,px,y,pz,ww,h,dd,col)=>{box(m,x+px,.3+y,z+pz*s,ww,h,dd);if(col)solid(x+px,z+pz*s,ww,dd,.3+y+h)};
+const bed=(p,x,z,m='cloth2')=>{p('wood',x,0,z,4.2,.7,6.2,true);p('cloth',x,.7,z+.2,3.9,.4,5.6);p(m,x,1.1,z+.5,3.9,.12,3.4);p('cloth',x-1,1.1,z-2.4,1.5,.3,1);p('cloth',x+1,1.1,z-2.4,1.5,.3,1);p('wood',x,0,z-3.2,4.4,2.2,.3)};
+const sofa=(p,x,z,m,len,f=1)=>{p(m,x,0,z,len,.8,2.2,true);p(m,x,.8,z-.95*f,len,1,.5);p(m,x-len/2+.2,.8,z,.5,.6,2);p(m,x+len/2-.2,.8,z,.5,.6,2)};
+const table=(p,x,z,w,d,top='wood')=>{p('dark',x,0,z,w-.8,.8,d-.8,true);p(top,x,.8,z,w,.2,d)};
+const chair=(p,x,z)=>{p('wood',x,0,z,.9,.55,.9);p('wood',x,.55,z-.4,.9,.9,.12)};
+const tvset=(p,x,z,w=4)=>{p('dark',x,0,z,w,.8,1,true);p('screen',x,.9,z,w-.4,w*.42,.15)};
+const shelf=(p,x,z,w,d,h=3,items=true)=>{p('wood',x,0,z,w,h,d,true);if(items){const long=w>d;for(let i=-(long?w:d)/2+.5;i<(long?w:d)/2-.3;i+=.7)p(pick3(['red','blue','yellow','leaf','terra','frame']),x+(long?i:0),h,z+(long?0:i),long?.5:d*.6,.6,long?d*.6:.5)}};
+const plant=(p,x,z)=>{p('terra',x,0,z,.9,.8,.9,true);p('leaf',x,.8,z,1.3,1.4,1.3)};
+const standLamp=(p,x,z)=>{p('dark',x,0,z,.2,1.6,.2);p('torch',x,1.6,z,.6,.5,.6)};
+const counter=(p,x,z,len,deep=1.4)=>{p('wood',x,0,z,len,1.2,deep,true);p('white',x,1.2,z,len+.2,.12,deep+.2)};
+const fridge=(p,x,z)=>{p('white',x,0,z,2,3,1.4,true);p('winglass',x,.5,z+.72,1.7,2,.05)};
+const washer=(p,x,z)=>{p('white',x,0,z,1.6,1.6,1.6,true);p('winglass',x,.4,z+.82,.9,.9,.05)};
+const art=(p,x,z,w,h,y=2)=>{p(pick3(['red','blue','yellow','leaf','terra']),x,y,z,w,h,.1);p('frame',x,y+h*.15,z+.06,w*.6,h*.6,.04)};
+const crate=(p,x,z,n=1)=>{for(let k=0;k<n;k++)p(pick3(['wood','terra','yellow']),x,k*1.5,z,2.4,1.4,2.4,k===0)};
+// ----- generic walk-in shell: door on +z (s=1) or -z (s=-1) -----
+function walkin(x,z,w,d,o){const s=o.s||1,H=o.H||6.5,wall=o.wall||'stucco',dw=o.doorW||8,t=.8,doorZ=z+s*d/2;
+ flat(o.floor||'wood',x,z,w,d,.3,4);
+ const wl=(px,pz,ww,dd,y=0,h=H,c=true)=>{box(wall,px,y,pz,ww,h,dd,13);if(c)solid(px,pz,ww,dd,y+h,y)};
+ wl(x,z-s*d/2,w,t);wl(x-w/2,z,t,d);wl(x+w/2,z,t,d);const sd=(w-dw)/2;for(const k of[-1,1])wl(x+k*(dw/2+sd/2),doorZ,sd,t);wl(x,doorZ,dw,t,4.4,H-4.4,false);
+ box(o.ceil||'white',x,H-.3,z,w,.3,d);box('roof',x,H,z,w+1,.5,d+1);
+ for(let i=-1;i<=1;i++)for(const k of[-d/4,d/4])box('lamp',x+i*w/3.4,H-.5,z+k,5,.2,1.1);
+ let leaves=[];
+ if(!o.open){leaves=[-1,1].map(k=>{const m=new THREE.Mesh(new THREE.BoxGeometry(dw/2,4.4,.15),new THREE.MeshStandardMaterial({color:0x9fd0e8,transparent:true,opacity:.35,metalness:.8,roughness:.05}));m.position.set(x+k*dw/4,2.4,doorZ);scene.add(m);return m});
+  autoDoors.push({x,z:doorZ,leaves,open:0,c:solid(x,doorZ,dw,.5,5),inside:{x,z,w,d}})}
+ else autoDoors.push({x,z:doorZ,leaves:[],open:0,c:{y0:-5},inside:{x,z,w,d}});
+ if(o.name)sign(o.name,x,H+.2,doorZ+s*.55,o.signW||14,o.col||'#ffcf5c',s>0?0:Math.PI);
+ if(o.tower){box(o.towerMat||wall,x,H+.5,z,w,o.tower-H-.5,d,13);box('roof',x,o.tower,z,w+.6,.6,d+.6)}
+ if(o.stash){const [sx,sz]=o.stash;addStash('cash','b'+STASH.length,x+sx,z+sz*s,.3,0)}
+ return PUT(x,z,s)}
+// ----- property interiors -----
+function propertyInterior(n,cx,cz){
+ const H=[6.5,9,8,9][n],p=walkin(cx,cz,34,26,{H,wall:['cream','office','pink','glassT'][n],floor:['wood','wood','wood','dark'][n],doorW:8,tower:[0,26,0,52][n]||0,towerMat:['cream','office','pink','glassT'][n],open:false});
+ if(n===0){bed(p,-12.5,-9.5,'cloth3');p('wood',-9,0,-12,1.3,1.1,1.3,true);p('torch',-9,1.1,-12,.5,.5,.5);p('rug',7,0,-5,11,.08,7.5);sofa(p,7,-1.5,'cloth2',8,-1);tvset(p,7,-11.8,5);table(p,7,-5.2,3.4,1.8);
+  counter(p,10.5,9.5,10);p('metal',10.5,1.3,9.5,1.6,.1,1);for(const x of[7.5,10.5,13.5])p('red',x,0,8.2,.8,.9,.8);fridge(p,15.5,5.5);table(p,-9,3,5,2.6);for(const [x,z] of[[-10.5,1.4],[-7.5,1.4],[-10.5,4.8],[-7.5,4.8]])chair(p,x,z);
+  p('yellow',-16,0,2,.2,4.6,1.1,true);p('red',-16,0,4,.2,4.2,1.1,true);plant(p,15,-11);art(p,0,-12.9,5,2);plant(p,-15,10)}
+ if(n===1){p('cream',-4,0,-8.5,.5,H-.5,9,true);bed(p,-11,-8,'cloth3');shelf(p,-15.6,-3,1.2,3.4,3);table(p,-9,-1,3,1.4,'frame');chair(p,-9,-2.3);p('screen',-9,1,-1.3,1.1,.8,.1);
+  sofa(p,8,0,'dark',9,-1);tvset(p,8,-11.8,6.5);p('rug',8,0,-4,12,.08,8);table(p,8,-5,4,2);counter(p,9,9,9);for(const x of[5.5,8.5,11.5])p('metal',x,0,7.5,.8,.9,.8);fridge(p,15.5,7);shelf(p,15.9,-5,.9,7);
+  table(p,-9,6,6,2.8);for(const x of[-11,-9,-7])chair(p,x,4.2);plant(p,-15.5,11);plant(p,15,-11);standLamp(p,-1.5,-11);art(p,8,-12.9,4,2,3.2)}
+ if(n===2){p('rock',0,0,-12.4,6,4.6,1.2,true);p('fire',0,.2,-11.7,2.2,1.4,.1);p('rug',0,0,-5,14,.08,9);sofa(p,0,-4.5,'cloth3',8,-1);sofa(p,-7,-7,'cloth2',2.4,1);table(p,0,-8.3,3.6,1.8);
+  p('dark',-11,0,-9,3.6,1.3,2.2,true);p('white',-11,1.3,-9,3.4,.12,1.9);chair(p,-11,-6.5);bed(p,-12,5,'cloth');p('wood',-15.4,0,6,1.5,1.2,1.5,true);p('torch',-15.4,1.2,6,.5,.5,.5);
+  table(p,10,3,5,10);for(const z of[-.5,2,4.5,7])for(const x of[6.6,13.4])chair(p,x,z);counter(p,11,-10.5,9);fridge(p,15.8,-8);p('gold',0,6.3,-2,3.2,.4,3.2);plant(p,-15.5,-12);plant(p,15.5,11);art(p,-7,-12.9,3,2,2.6);art(p,7,-12.9,3,2,2.6)}
+ if(n===3){counter(p,-12,-10,8);for(const x of[-14.5,-12,-9.5])p('dark',x,0,-8.3,.8,.9,.8);for(let i=-15;i<=-9;i+=1.2)p(pick3(['red','crystal','leaf','yellow']),i,1.3,-10,.4,.9,.4);shelf(p,-12,-12.4,8,.6,3.6);
+  p('white',11,0,-8,6.6,.9,6.6,true);p('water',11,.9,-8,5.6,.05,5.6);p('rug',0,0,0,14,.08,9);sofa(p,0,2,'white',8,-1);tvset(p,0,-11.8,8);table(p,0,-1.5,3.6,1.8,'dark');
+  table(p,-10,6,7,3);for(const x of[-12,-10,-8])chair(p,x,4.1);for(const x of[-12,-10,-8])chair(p,x,7.9);bed(p,12,6.5,'cloth');p('gold',0,7.2,-2,3.6,.4,3.6);standLamp(p,15,0);plant(p,-15.5,11);plant(p,15.5,-12);plant(p,-15.5,-4)}
+ PLACES.push({type:'safe',id:n,name:['Beach Shack Apartment','Midtown Loft','Sunset Villa','Marina Penthouse'][n],price:[0,15000,40000,90000][n],x:cx,z:cz-2,r:6,hidden:true});
+}
+// ----- gas station mart -----
+function gasMart(cx,cz){const x=cx,z=cz-28,p=walkin(x,z,30,16,{H:5,wall:'cream',floor:'concrete',name:'MANGO MART  24/7',col:'#ff9f43',stash:[13,-6]});
+ for(let k=-12;k<=12;k+=3){p('white',k,0,-7.4,2.6,3,1,true);p('winglass',k,.4,-6.9,2.2,2.4,.05)}
+ for(const [sx,sz] of[[-8,-1],[-8,3],[8,-1]]){p('metal',sx,0,sz,8,2.4,1.1,true);for(let i=-3.4;i<3.6;i+=.8)p(pick3(['red','yellow','blue','leaf','terra']),sx+i,2.4,sz,.6,.6,.8)}
+ counter(p,10,5.2,6);p('dark',10,1.32,5.2,1.1,.9,.8);counter(p,-12,5.2,5);p('dark',-12,1.32,5.2,1.2,1.2,1);p('red',-13.2,1.32,5.2,.5,.5,.5);plant(p,-14,-3);
+ PLACES.push({type:'market',name:'Mango Mart',x,z:z-1,r:5,hidden:true});}
+// ----- suburban house: living, kitchen, bedroom -----
+function houseInterior(x,z,h,m){const p=walkin(x,z,17,14,{H:h,wall:m,floor:'wood',doorW:4.4,open:true,stash:r2()<.35?[7.4,-6]:null});
+ p('cream',-1.5,0,-4,.4,h-.5,6,true);bed(p,-5.5,-3.5);p('wood',-8.1,0,-6,1,1,1,true);shelf(p,-8,-1.2,.9,1.8,2.6,false);
+ sofa(p,4.4,3.2,pick3(['cloth2','cloth3','dark']),5,-1);tvset(p,4.4,-6.3,3.4);table(p,4.4,-.5,2.4,1.4);p('rug',4.4,0,.2,6,.06,4.4);
+ counter(p,-5.5,5.8,5);fridge(p,-8,2.6);table(p,-5.5,2,3.2,2.2);chair(p,-6.7,.6);chair(p,-4.3,.6);plant(p,7.6,5.6);standLamp(p,7.6,-3);art(p,4.4,-6.9,2.4,1.5,2.6)}
+// ----- random city buildings -----
+const BTHEME={
+ office:{names:['HARBOR LAW GROUP','SEACREST INSURANCE','CORAL TECH','PELICAN REALTY'],col:'#8fd0ff',H:6.5,floor:'concrete',furn(p,w,d){for(let r=0;r<3;r++)for(let c=-2;c<=2;c++){const x=c*6.2,z=-d/2+5+r*6.5;if(Math.abs(x)>w/2-3)continue;table(p,x,z,3,1.4,'frame');chair(p,x,z-1.4);p('screen',x,1,z-.3,1.1,.8,.1)}
+  table(p,w/2-8,d/2-7,7,2.6);for(let k=0;k<3;k++){chair(p,w/2-10+k*2,d/2-9);}counter(p,-w/2+8,d/2-4,8);p('winglass',-w/2+2,0,d/2-3,.9,1.6,.9,true);plant(p,w/2-2,-d/2+2);plant(p,-w/2+2,d/2-8)}},
+ warehouse:{names:['PIER 9 SUPPLY','GULF FREIGHT CO','HARBOR WORKS','TIDE LOGISTICS'],col:'#ffcf5c',H:9,floor:'concrete',furn(p,w,d){for(let i=0;i<9;i++){const x=-w/2+5+(i%3)*(w-10)/2,z=-d/2+5+Math.floor(i/3)*(d-14)/2;if(r2()<.8)crate(p,x,z,1+Math.floor(r2()*3));p('wood',x+3,0,z+1,2.4,.2,2.4)}
+  p('yellow',-w/2+5,0,d/2-6,2,1.6,3.2,true);p('dark',-w/2+5,1.6,d/2-5.4,1.8,1.4,1.2);p('metal',-w/2+5,0,d/2-8,.3,4,.3);p('metal',w/2-3,0,-d/2+2,.6,5,w-8,false)}},
+ pawn:{names:['PAWN & GOLD','BAY STATE PAWN','CASH FOR GEAR','LUCKY LOAN'],col:'#ffd86b',H:6,floor:'wood',furn(p,w,d){p('dark',-6,0,2,12,1.2,1.5,true);p('winglass',-6,1.2,2,12,.6,1.3);p('dark',w/2-7,0,2,8,1.2,1.5,true);p('winglass',w/2-7,1.2,2,8,.6,1.3);
+  shelf(p,0,-d/2+1,w-4,.8,3.2);for(let i=0;i<5;i++){p('wood',-w/2+4+i*3.6,1.4,-d/2+.6,.5,1.8,.12);p('dark',-w/2+4+i*3.6,1.1,-d/2+.65,.2,.5,.1)}
+  for(let i=0;i<3;i++){p('dark',w/2-3-i*2,0,-d/2+4,1.8,1.2,1.2,true);p('screen',w/2-3-i*2,.1,-d/2+4.7,1.5,.9,.05)}p('metal',-w/2+3,0,-d/2+3,2.6,2.6,2.2,true);p('gold',-w/2+3,2.6,-d/2+3,1,.3,1)}},
+ restaurant:{names:['SALT & TIDE','THE GULL BISTRO','LA MAREA','CORAL GRILL'],col:'#ff8f6b',H:6.5,floor:'wood',furn(p,w,d){for(const x of[-w/2+7,0,w/2-7])for(const z of[-1,6.5]){table(p,x,z,3,3,'cloth');chair(p,x-2.2,z);chair(p,x+2.2,z);chair(p,x,z+2.3);chair(p,x,z-1.2)}
+  counter(p,-w/2+9,-d/2+3,14);for(let k=0;k<5;k++)p('red',-w/2+4+k*2.4,0,-d/2+5.2,.8,.9,.8);p('metal',w/2-6,0,-d/2+3,9,1.2,2,true);p('metal',w/2-6,3,-d/2+3,5,.8,2.4);plant(p,w/2-2,d/2-3);plant(p,-w/2+2,d/2-3)}},
+ laundry:{names:['SUDS & BUBBLES','WASH N FOLD','CORAL CLEANERS','THE SPIN CYCLE'],col:'#7fe0ff',H:5.5,floor:'concrete',furn(p,w,d){for(let x=-w/2+3;x<w/2-2;x+=2.2)washer(p,x,-d/2+1.6);for(let z=-d/2+5;z<d/2-6;z+=2.2){washer(p,-w/2+1.6,z);washer(p,w/2-1.6,z)}
+  table(p,0,-1,8,2.6,'white');p('cloth2',-4,0,5,6,.5,1.4,true);p('cloth2',4,0,5,6,.5,1.4,true);p('red',w/2-4,0,-d/2+4.5,1.8,3,1.4,true);plant(p,-w/2+3,d/2-3)}},
+ gallery:{names:['TIDEWATER GALLERY','BLUE HERON ARTS','THE WHITE ROOM','COAST MODERN'],col:'#ffffff',H:7,floor:'cloth',furn(p,w,d){for(const x of[-9,0,9])for(const z of[-4,5]){p('white',x,0,z,1.4,1.2,1.4,true);p('gold',x,1.2,z,.6,.8,.6)}
+  for(let x=-w/2+5;x<w/2-4;x+=6)art(p,x,-d/2+.5,3.4,2.4,2.2);p('wood',0,0,10,6,.6,1.6,true);p('rock',-w/2+4,0,-d/2+4,2.2,3.4,2.2,true)}},
+ lobby:{names:['SEAVIEW APARTMENTS','MARINA TOWERS','PALM COURT','HARBOR HOUSE'],col:'#8ff59a',H:7,floor:'cloth',furn(p,w,d){counter(p,-8,-d/2+4,9);p('metal',-w/2+5,0,-d/2+.8,5,4,.4,true);p('dark',-w/2+5,.2,-d/2+1.05,1.6,3,.1);p('dark',-w/2+6.4,.2,-d/2+1.05,1.6,3,.1);
+  for(let i=0;i<6;i++)for(let k=0;k<3;k++)p('metal',w/2-9+i*1.3,1+k*.7,-d/2+.5,1,.6,.1);p('rug',2,0,5,10,.06,7);sofa(p,2,3,'cloth3',6,-1);sofa(p,2,8,'cloth2',6,1);table(p,2,5.5,3,1.6);plant(p,w/2-2,d/2-3);plant(p,-w/2+2,d/2-3);standLamp(p,w/2-2,0)}}};
+const BKEYS=Object.keys(BTHEME);
+function enterable(m,x,z,w,h,d,s){const T=BTHEME[BKEYS[Math.floor(r2()*BKEYS.length)]];
+ const p=walkin(x,z,w,d,{s,H:T.H,wall:m,floor:T.floor,name:pick3(T.names),col:T.col,doorW:8,tower:Math.max(h,T.H+4),stash:[w/2-2,-d/2+2]});T.furn(p,w,d);
+ box('metal',x+w*.2,Math.max(h,T.H+4),z-d*.2,3,1.6,3)}
+// ----- caves -----
+const CAVES=[],CAVEBATS=[];
+const CMAPS={A:['###########','#C...B...C#','#.#######.#','#.#..W..#.#','#.#.....#.#','#.#..R..#.#','#.###.###.#','#.........#','#.###.###.#','#G###.###C#','#####.#####'],
+ B:['###########','#C...#...C#','#.##.#.##.#','#.#.WBW.#.#','#.#.###.#.#','#...#G#...#','###.#.#.###','#.........#','#.###.###.#','#R..#.#..C#','#####.#####']};
+const poolMat=new THREE.MeshStandardMaterial({color:0x2a6f9a,roughness:.08,metalness:.5,transparent:true,opacity:.8,emissive:0x0d3a55,emissiveIntensity:.8});
+function buildCave(k,cx,cz,rows,theme,name,flip){
+ if(flip)rows=rows.map(r=>[...r].reverse().join(''));
+ const CS=6,H=7,at=(c,r)=>(rows[r]&&rows[r][c])||'#',wx=c=>cx+(c-5)*CS,wz=r=>cz+(r-5)*CS;let chest=0;
+ flat('cavefloor',cx,cz,66,66,.15,6);box('caverock',cx,H,cz,66,1.4,66,6);
+ addGeo(CONE,'cavehill',cx,H+1.3+11,cz,66,22,66);for(const [a,b] of[[-27,-27],[27,-27],[-27,27],[27,27]])addGeo(CONE,'caverock',cx+a,H+1.4+5,cz+b,15,10,15);
+ for(let r=0;r<11;r++)for(let c=0;c<11;c++){const ch=at(c,r),x=wx(c),z=wz(r);
+  if(ch==='#'){let near=r===0||c===0||r===10||c===10;for(let a=-1;a<=1&&!near;a++)for(let b=-1;b<=1;b++)if(at(c+a,r+b)!=='#')near=true;if(!near)continue;box('caverock',x,0,z,CS,H,CS,6);solid(x,z,CS,CS,H);continue}
+  // open cell decoration
+  if(r2()<.5)addGeo(CONE,'caverock',x+(r2()-.5)*3.6,.15+(.4+r2()*.5),z+(r2()-.5)*3.6,.9,1+r2()*1.2,.9);
+  if(r2()<.5){const hh=.9+r2()*1.6;addGeo(CONE,'caverock',x+(r2()-.5)*3.6,H-hh/2,z+(r2()-.5)*3.6,.9,hh,.9,0,Math.PI)}
+  if(theme==='grotto'&&r2()<.45){const m=r2()<.5?'crystal':'crystalP',sx=r2()<.5?-1:1;for(let q=0;q<3;q++)addGeo(CONE,m,x+sx*2.4+(r2()-.5)*.9,.15+(.5+r2()*.8),z+(r2()-.5)*2,.5,1+r2()*1.6,.5,0,(r2()-.5)*.4,(r2()-.5)*.4)}
+  if(theme==='mine'&&ch!=='W'&&((c+r)%2===0)&&at(c-1,r)==='#'&&at(c+1,r)!=='#'){box('wood',x-2.6,.15,z,.5,H-.6,.5);box('wood',x+2.6,.15,z,.5,H-.6,.5);box('wood',x,H-.8,z,6,.5,.5);addGeo(CONE,'torch',x-2.6,2.6,z+.4,.4,.8,.4)}
+  if(theme==='mine'&&(ch==='.')&&r2()<.3){box('metal',x,.15,z,.2,.1,CS);box('metal',x+1.2,.15,z,.2,.1,CS);box('wood',x+.6,.15,z+r2()*2-1,2.4,.08,.4)}
+  if(theme==='cove'&&ch==='.'&&r2()<.25){addGeo(CYL,'wood',x+2,.7,z+1.8,.9,1.2,.9);addGeo(CYL,'terra',x-2,.5,z-1.6,.7,.8,.7)}
+  if(ch==='C'){const id=`cv${k}c${chest++}`;addStash('chest',id,x,z,.15,Math.round((5000+r2()*15000)/100)*100);addGeo(CYL,'wood',x+2.3,.9,z+2.2,.2,1.8,.2);addGeo(CONE,'torch',x+2.3,2.1,z+2.2,.45,.9,.45)}
+  if(ch==='R'){box('caverock',x,0,z,2.4,1.1,2.4,6);solid(x,z,2.4,2.4,1.2);addStash('relic',`cv${k}r`,x,z,1.15,100000);for(const sx of[-1,1])addGeo(CONE,'torch',x+sx*2.4,1.6,z,.5,1,.5)}
+  if(ch==='G'){for(let q=0;q<7;q++){const a=q*.9;addGeo(CONE,q%2?'crystal':'crystalP',x+Math.cos(a)*1.4,.15+(.9+r2()*1.6),z+Math.sin(a)*1.4,.9,2+r2()*3,.9,0,Math.cos(a)*.25,Math.sin(a)*.25)}addGeo(CONE,'crystal',x,2.6,z,1.3,5.2,1.3)}
+  if(ch==='W'){const m=new THREE.Mesh(new THREE.PlaneGeometry(CS-.4,CS-.4),poolMat);m.rotation.x=-Math.PI/2;m.position.set(x,.19,z);scene.add(m)}
+  if(ch==='B'){let l=0,rr=0;while(at(c-1-l,r)!=='#')l++;while(at(c+1+rr,r)!=='#')rr++;CAVEBATS.push({cave:k,x,z,rx:Math.min(l,rr)*CS+1,rz:1.4,n:8})}}
+ for(let q=0;q<26;q++){const ang=q/26*6.283+r2()*.2,rad=34+r2()*5,bx=cx+Math.cos(ang)*rad,bz=cz+Math.sin(ang)*rad;if(bz>cz+24&&Math.abs(bx-cx)<10)continue;const bh=5+r2()*9;addGeo(CONE,'caverock',bx,bh/2,bz,9+r2()*7,bh,9+r2()*7,r2()*3);if(r2()<.5)addGeo(BOX,'caverock',bx+r2()*4,1.4,bz+r2()*4,4+r2()*3,2.8+r2()*2,4+r2()*3,r2()*3)}
+ // mouth of the cave: pillars, torches and a sign
+ const ex=wx(5),ez=wz(10);for(const s of[-1,1]){box('caverock',ex+s*4.4,0,ez+.4,2.4,H+1.4,2.6);solid(ex+s*4.4,ez+.4,2.4,2.6,H+1.4);addGeo(CYL,'wood',ex+s*2.5,1,ez+3.6,.2,2,.2);addGeo(CONE,'torch',ex+s*2.5,2.4,ez+3.6,.5,1,.5)}
+ sign(name.toUpperCase(),ex,H+.9,ez+3.1,15,theme==='grotto'?'#7fe0ff':theme==='mine'?'#ffcf5c':'#ff9f6b');
+ CAVES.push({k,cx,cz,name,x0:cx-33,x1:cx+33,z0:cz-33,z1:cz+33});
+ PLACES.push({type:'cave',key:'cave'+k,name,x:cx,z:cz+42,r:6});
+}
+function caveAt(p){for(const c of CAVES)if(p.x>c.x0&&p.x<c.x1&&p.z>c.z0&&p.z<c.z1-1)return c;return null}
+function buildCaves(){buildCave(0,-1000,-300,CMAPS.A,'cove',"Smuggler's Cove");buildCave(1,1850,-300,CMAPS.B,'grotto','Crystal Grotto');buildCave(2,900,-800,CMAPS.B,'mine','Old Silver Mine',true)}
 
 // ---------- state ----------
 build();
@@ -1209,7 +1336,7 @@ function shell(x,z,w,d,color,doorW,doorH){
  wallBox(0xa02c2c,gx-4.8,.2,gz-4,1,1.4,3);wallBox(0x333333,gx+4,.2,gz-5.8,2.6,1,1);
  flat('concrete',gx,gz,12,14,.1,6);rooms[rooms.length-1].garage=true;
 }
-const indoors=()=>{const p=playerPos();return rooms.some(r=>Math.abs(p.x-r.x)<r.w/2&&Math.abs(p.z-r.z)<r.d/2)||autoDoors.some(d=>Math.abs(p.x-d.inside.x)<d.inside.w/2&&Math.abs(p.z-d.inside.z)<d.inside.d/2)};
+const indoors=()=>{const p=playerPos();return rooms.some(r=>Math.abs(p.x-r.x)<r.w/2&&Math.abs(p.z-r.z)<r.d/2)||autoDoors.some(d=>Math.abs(p.x-d.inside.x)<d.inside.w/2&&Math.abs(p.z-d.inside.z)<d.inside.d/2)||!!caveAt(p)};
 // ---------- extra interactions ----------
 let sitting=null;
 const _interaction=interaction;
@@ -1383,7 +1510,7 @@ function icon(g,t,x,y,c){dot(g,x,y,'#000c',8);g.fillStyle=c;g.font='bold 11px Ar
 function overlay(g,conv,rot){
  const p=playerPos(),t=target();
  if(t){g.strokeStyle=curStep()?'#ffd23d':'#d45cff';g.lineWidth=4;g.lineJoin='round';g.beginPath();route(p,t).forEach((q,i)=>{const [a,b]=conv(q[0],q[1]);i?g.lineTo(a,b):g.moveTo(a,b)});g.stroke()}
- for(const pl of PLACES){const [a,b]=conv(pl.x,pl.z);const [ch,c]=ICON[pl.type];icon(g,ch,a,b,pl.type==='safe'&&!S.owned.includes(pl.id)?'#aaa':c)}
+ for(const pl of PLACES){if(pl.hidden)continue;const [a,b]=conv(pl.x,pl.z);const [ch,c]=ICON[pl.type];icon(g,ch,a,b,pl.type==='safe'&&!S.owned.includes(pl.id)?'#aaa':c)}
  for(const c of cops){dot(g,...conv(c.g.position.x,c.g.position.z),performance.now()%400<200?'#f33':'#36f')}
  if(evt){const q=(evt.h||evt.v).g.position;dot(g,...conv(q.x,q.z),'#ff2020',5)}
  HEROES.forEach((h,i)=>{if(i!==cur){const q=(h.car?h.car.g:h.body.g).position;icon(g,h.name[0],...conv(q.x,q.z),'#ff8fc7')}});
@@ -1925,8 +2052,8 @@ Object.assign(window.G,{venues,EVENTS,startEvent,endEvent,joinMeeting,decide,eve
 // ---------- more ways to earn and spend: stocks, gigs, casino, collectibles, shop, travel ----------
 BIZ.push(['Food truck fleet',80000,2600],['Boutique hotel',900000,28000],['Casino',2500000,70000],['Shipping company',6000000,150000],['Skyscraper',15000000,380000]);
 const STOCKS=[['GULF','Gulf Petroleum',120,.9],['PELI','Pelican Air',64,1.6],['NEON','Neon Media',210,1.3],['REEF','Reef Holdings',38,2.2],['TIDE','Tide Shipping',95,1.1],['CRAB','Crab Shack Foods',22,2.8]];
-const MX={p:STOCKS.map(s=>s[2]),prev:STOCKS.map(s=>s[2]),held:STOCKS.map(()=>0),paid:STOCKS.map(()=>0),found:[],gigs:0,news:''};
-function resetMX(){MX.p=STOCKS.map(s=>s[2]);MX.prev=MX.p.slice();MX.held=STOCKS.map(()=>0);MX.paid=STOCKS.map(()=>0);MX.found=[];MX.gigs=0;MX.news=''}
+const MX={p:STOCKS.map(s=>s[2]),prev:STOCKS.map(s=>s[2]),held:STOCKS.map(()=>0),paid:STOCKS.map(()=>0),found:[],stash:[],gigs:0,news:''};
+function resetMX(){MX.p=STOCKS.map(s=>s[2]);MX.prev=MX.p.slice();MX.held=STOCKS.map(()=>0);MX.paid=STOCKS.map(()=>0);MX.found=[];MX.stash=[];MX.gigs=0;MX.news=''}
 let stockT=0;
 function tickStocks(){
  MX.prev=MX.p.slice();MX.news='';
@@ -1991,15 +2118,42 @@ const MART=[['First aid kit  $150',150,()=>{if(P.hp>=100)return false;P.hp=100;n
 const TRAVEL=[['City Hall','cityhall',300],['Hospital','hospital',300],['Bayside Motors','dealer',300],['Police station','police',300],['Airport (private jet)','airport',1500]];
 SC.mart=()=>{title('CoralMart');info(`Cash ${cash()}`);for(const[l,price,f]of MART)btn(l,'',()=>{if(P.money<price)return note('Not enough money.');if(f()===false)return note('You do not need that right now.');P.money-=price;beep(660);save(true);show('mart')});
  title('Fast travel');for(const[n,type,fee]of TRAVEL)btn(`${n}  $${fee.toLocaleString()}`,'',()=>{if(P.car)return note('Get out of your vehicle first.');if(S.active)return note('Finish your job first.');
-  const pl=type==='airport'?{x:-300,z:-770}:PLACES.find(q=>q.type===type);if(!pl)return note('Unavailable.');if(!spend(fee))return;closePhone();P.body.g.position.set(pl.x,.12,pl.z);big('ARRIVED')})};
+  const pl=type==='airport'?{x:-300,z:-770}:PLACES.find(q=>q.type===type||q.key===type);if(!pl)return note('Unavailable.');if(!spend(fee))return;closePhone();P.body.g.position.set(pl.x,.12,pl.z);big('ARRIVED')})};
 SC.finds=()=>{title('Hidden packages');info(`Found ${MX.found.length} of 30. $2,000 each, $250,000 bonus for the full set.`);const p=playerPos();let best=null,bd=1e9;PKG.forEach((q,i)=>{if(MX.found.includes(i))return;const d=Math.hypot(q.x-p.x,q.z-p.z);if(d<bd){bd=d;best=q}});
  if(best){const a=Math.atan2(best.x-p.x,-(best.z-p.z)),dirs=['north','north-east','east','south-east','south','south-west','west','north-west'];info(`Nearest: ${Math.round(bd)} m ${dirs[Math.round(((a+Math.PI*2)%(Math.PI*2))/(Math.PI/4))%8]}`);btn('Set waypoint to nearest','',()=>{S.waypoint={x:best.x,z:best.z};note('Waypoint set.')})}else info('You found them all!')};
 // ----- tick, save, load -----
 const _fx9=updateFx;updateFx=function(dt){_fx9(dt);if(S.state==='play'){updatePkgs(dt);stockT+=dt;if(stockT>8){stockT=0;tickStocks();if(PH.open&&PH.app==='stocks')show('stocks')}}};
-const _save9=save;save=function(quiet){_save9(quiet);try{const d=JSON.parse(localStorage.getItem(SAVEKEY));d.mx={p:MX.p,held:MX.held,paid:MX.paid,found:MX.found,gigs:MX.gigs};localStorage.setItem(SAVEKEY,JSON.stringify(d))}catch(e){}};
-const _load9=load;load=function(){_load9();resetMX();try{const d=JSON.parse(localStorage.getItem(SAVEKEY));if(d&&d.mx){const m=d.mx;if(m.p&&m.p.length===STOCKS.length){MX.p=m.p;MX.prev=m.p.slice()}MX.held=m.held||MX.held;MX.paid=m.paid||MX.paid;MX.found=m.found||[];MX.gigs=m.gigs||0}}catch(e){}};
+const _save9=save;save=function(quiet){_save9(quiet);try{const d=JSON.parse(localStorage.getItem(SAVEKEY));d.mx={p:MX.p,held:MX.held,paid:MX.paid,found:MX.found,stash:MX.stash,gigs:MX.gigs};localStorage.setItem(SAVEKEY,JSON.stringify(d))}catch(e){}};
+const _load9=load;load=function(){_load9();resetMX();try{const d=JSON.parse(localStorage.getItem(SAVEKEY));if(d&&d.mx){const m=d.mx;if(m.p&&m.p.length===STOCKS.length){MX.p=m.p;MX.prev=m.p.slice()}MX.held=m.held||MX.held;MX.paid=m.paid||MX.paid;MX.found=m.found||[];MX.stash=m.stash||[];MX.gigs=m.gigs||0}}catch(e){}};
 Object.assign(window.G||{},{MX,PKG,SCREENS:SC});
 {const st=document.createElement('style');st.textContent='#apps{grid-template-columns:repeat(4,1fr)!important;gap:10px 4px!important}#apps .ic{transform:scale(.86)}';document.head.appendChild(st)}
+
+// ---------- exploration runtime: caves, loot, bats ----------
+Object.assign(ICON,{cave:['∩','#d9b24c']});
+TRAVEL.push(["Smuggler's Cove Cave",'cave0',400],['Crystal Grotto','cave1',400],['Old Silver Mine','cave2',400]);
+const caveLamp=new THREE.PointLight(0xffe2b4,0,34,1.5);scene.add(caveLamp);
+const batMat=new THREE.MeshBasicMaterial({color:0x151515}),batBody=new THREE.BoxGeometry(.16,.12,.3),batWing=new THREE.BoxGeometry(.5,.025,.2);
+const BATS=[];for(const b of CAVEBATS)for(let i=0;i<b.n;i++){const g=new THREE.Group();g.add(new THREE.Mesh(batBody,batMat));const wing=s=>{const h=new THREE.Group();h.position.x=s*.08;const m=new THREE.Mesh(batWing,batMat);m.position.x=s*.25;h.add(m);g.add(h);return h};
+ const l=wing(-1),r=wing(1);g.visible=false;scene.add(g);BATS.push({b,g,l,r,ph:Math.random()*6.28,sp:Math.random()*.5,k:.6+Math.random()*.4})}
+function collect(s){let amt=s.amount;
+ if(s.kind==='cash'){amt=Math.round((200+Math.random()*700)/10)*10;pay(amt);beep(880);note(`Found $${amt.toLocaleString()} in cash.`)}
+ else{pay(amt);beep(1250);big(s.kind==='relic'?`ANCIENT RELIC  +$${amt.toLocaleString()}`:`TREASURE CHEST  +$${amt.toLocaleString()}`)}
+ MX.stash.push(s.id);
+ if(s.id.startsWith('cv')&&MX.stash.filter(i=>i.startsWith('cv')).length===12){pay(500000);setTimeout(()=>big('ALL CAVES CLEARED  +$500,000'),1800)}
+ save(true)}
+function updateExplore(dt){const p=playerPos(),t=performance.now()/1000,cv=caveAt(p);
+ caveLamp.position.set(p.x,(p.y||0)+2.3,p.z);caveLamp.intensity=cv?.75:0;
+ for(const s of STASH){const found=MX.stash.includes(s.id),dx=s.x-p.x,dz=s.z-p.z,d2=dx*dx+dz*dz;
+  s.g.visible=d2<170*170&&(!found||s.kind==='chest');if(!s.g.visible)continue;
+  if(s.m.lid)s.m.lid.rotation.x=found?1.8:0;
+  if(s.kind==='relic'){s.m.rotation.y=t*1.5;s.m.position.y=.9+Math.sin(t*2)*.1}else if(s.kind==='cash')s.m.rotation.y=t;
+  if(!found&&d2<(s.kind==='cash'?2.2:2.8)**2&&Math.abs((p.y||0)-s.y)<4)collect(s)}
+ for(const b of BATS){const near=Math.hypot(b.b.x-p.x,b.b.z-p.z)<75;b.g.visible=near;if(!near)continue;const a=t*(.9+b.sp)+b.ph,rx=b.b.rx*b.k;
+  b.g.position.set(b.b.x+Math.cos(a)*rx,3+Math.sin(a*2.3+b.ph)*.8,b.b.z+Math.sin(a)*b.b.rz);b.g.rotation.y=Math.atan2(-Math.sin(a)*rx,Math.cos(a)*b.b.rz);
+  const f=Math.sin(t*16+b.ph)*.8;b.l.rotation.z=f;b.r.rotation.z=-f}}
+const _fx10=updateFx;updateFx=function(dt){_fx10(dt);if(S.state==='play')updateExplore(dt)};
+const _finds=SC.finds;SC.finds=()=>{_finds();const n=MX.stash.filter(i=>i.startsWith('cv')).length;info(`Cave treasure: ${n} of 12  (fast travel to the caves in CoralMart)`);info(`Cash found in buildings: ${MX.stash.filter(i=>i[0]==='b').length}`)};
+Object.assign(window.G,{STASH,CAVES,caveAt,autoDoors});
 
 // ---------- realism II: fuel, shop hours, stamina and falls, tyre marks ----------
 const FUELED=v=>v&&v.type!=='plane'&&v.type!=='boat';
@@ -2085,7 +2239,7 @@ Object.assign(window.G,{autosave,save:()=>save(),load:()=>load(),enter:v=>enter(
 // indoor lighting
 const roomFill=new THREE.AmbientLight(0xfff1de,0);scene.add(roomFill);
 const _fx7=updateFx;updateFx=function(dt){_fx7(dt);const inside=indoors(),v=venueAt(playerPos()),dim=v&&(v.type==='cinema'||v.type==='nightclub');
- roomFill.intensity=inside?(dim?.35:lerp(.6,.35,skyU.night.value)):0};
+ const cv=caveAt(playerPos());roomFill.color.setHex(cv?0xa8c4ff:0xfff1de);roomFill.intensity=cv?.32:inside?(dim?.35:lerp(.6,.35,skyU.night.value)):0};
 
 </script>
 </body></html>
